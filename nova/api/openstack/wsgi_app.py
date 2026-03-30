@@ -11,6 +11,7 @@
 #    under the License.
 """WSGI application initialization for Nova APIs."""
 
+import atexit
 import os
 import sys
 
@@ -22,6 +23,7 @@ from oslo_reports import opts as gmr_opts
 from oslo_service import _options as service_opts
 from paste import deploy
 
+from nova.common import tracing
 from nova import config
 from nova import context
 from nova import exception
@@ -141,6 +143,10 @@ def init_application(name, prog):
     # This global init is safe because if we got here, we already successfully
     # set up the service and setting up the profile cannot fail.
     service.setup_profiler(name, CONF.host)
+
+    # Initialize OpenTelemetry tracing after profiler setup.
+    tracing.init_tracing()
+    atexit.register(tracing.shutdown_tracing)
 
     conf = conf_files[0]
 
